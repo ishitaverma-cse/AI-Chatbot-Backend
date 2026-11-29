@@ -33,6 +33,12 @@ const conversationSchema = new mongoose.Schema(
     }
 )
 
+// Optimize fetching a user's conversations by latest activity
+conversationSchema.index({
+    userId: 1,
+    updatedAt: -1,
+})
+
 const Conversation = mongoose.model(
     'Conversation',
     conversationSchema

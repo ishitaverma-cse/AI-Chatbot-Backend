@@ -26,6 +26,22 @@ const generateConversationTitle = (message) => {
     return title.charAt(0).toUpperCase() + title.slice(1)
 }
 
+const isTimeoutError = (error) => {
+    const timeoutCodes = [
+        'ETIMEDOUT',
+        'ECONNABORTED',
+        'ABORT_ERR',
+    ]
+
+    return (
+        error.name === 'TimeoutError' ||
+        error.name === 'AbortError' ||
+        timeoutCodes.includes(error.code) ||
+        /timeout|timed out|deadline exceeded/i.test(error.message || '')
+    )
+}
+
+
 // @desc    Send a message and receive an AI response
 // @route   POST /api/conversations/:conversationId/chat
 // @access  Private
@@ -85,6 +101,20 @@ const sendChatMessage = async (req, res) => {
             )
         } catch (error) {
             console.error('Guardrail Check Error:', error.message)
+
+            if (isTimeoutError(error)) {
+                return res.status(504).json({
+                    success: false,
+                    message: 'Message validation took too long. Please try again.',
+                })
+            }
+
+            if ([429, 503].includes(error.status)) {
+                return res.status(503).json({
+                    success: false,
+                    message: 'The AI service is temporarily experiencing high demand. Please try again shortly.',
+                })
+            }
 
             return res.status(503).json({
                 success: false,
@@ -163,6 +193,7 @@ const sendChatMessage = async (req, res) => {
         })
             .sort({ createdAt: 1 })
             .select('role content -_id')
+            .lean()
 
         // Generate AI response using selected assistant
         let aiResponse
@@ -174,6 +205,22 @@ const sendChatMessage = async (req, res) => {
             )
         } catch (error) {
             console.error('Chat AI Error:', error.message)
+
+            if (isTimeoutError(error)) {
+                return res.status(504).json({
+                    success: false,
+                    message: 'AI response took too long. Please try again.',
+                    userMessage,
+                })
+            }
+
+            if ([429, 503].includes(error.status)) {
+                return res.status(503).json({
+                    success: false,
+                    message: 'The AI service is temporarily experiencing high demand. Please try again shortly.',
+                    userMessage,
+                })
+            }
 
             return res.status(502).json({
                 success: false,

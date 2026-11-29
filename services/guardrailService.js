@@ -3,13 +3,13 @@ import assistantConfig from '../assistants/assistantConfig.js'
 
 // Check whether a message belongs to the selected assistant
 const checkDomainGuardrail = async (message, botType) => {
+    const assistant = assistantConfig[botType]
+
+    if (!assistant) {
+        throw new Error('Invalid assistant type')
+    }
+
     try {
-        const assistant = assistantConfig[botType]
-
-        if (!assistant) {
-            throw new Error('Invalid assistant type')
-        }
-
         const response = await genAI.models.generateContent({
             model: process.env.GEMINI_MODEL,
 
@@ -104,9 +104,14 @@ For in_domain and unsafe requests, redirectTo must be null.
             redirectTo: result.redirectTo,
         }
     } catch (error) {
-        console.error('Guardrail Error:', error.message)
+        console.error('Guardrail Error:', {
+            message: error.message,
+            status: error.status,
+            code: error.code,
+        })
 
-        throw new Error('Unable to validate message domain')
+        // Preserve the original error for controller-level handling
+        throw error
     }
 }
 

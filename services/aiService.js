@@ -3,13 +3,13 @@ import assistantConfig from '../assistants/assistantConfig.js'
 
 // Generate an AI response using conversation history and assistant instructions
 const generateAIResponse = async (chatHistory, botType) => {
+    const assistant = assistantConfig[botType]
+
+    if (!assistant) {
+        throw new Error('Invalid assistant type')
+    }
+
     try {
-        const assistant = assistantConfig[botType]
-
-        if (!assistant) {
-            throw new Error('Invalid assistant type')
-        }
-
         const response = await genAI.models.generateContent({
             model: process.env.GEMINI_MODEL,
 
@@ -29,8 +29,14 @@ const generateAIResponse = async (chatHistory, botType) => {
 
         return response.text
     } catch (error) {
-        console.error('Gemini API Error:', error.message)
-        throw new Error('Unable to generate AI response')
+        console.error('Gemini API Error:', {
+            message: error.message,
+            status: error.status,
+            code: error.code,
+        })
+
+        // Preserve the original error for controller-level handling
+        throw error
     }
 }
 

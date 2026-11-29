@@ -37,6 +37,13 @@ const messageSchema = new mongoose.Schema(
     }
 )
 
+// Optimize fetching conversation messages in chronological order
+messageSchema.index({
+    conversationId: 1,
+    userId: 1,
+    createdAt: 1,
+})
+
 const Message = mongoose.model('Message', messageSchema)
 
 export default Message

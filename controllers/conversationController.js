@@ -45,7 +45,9 @@ const getConversations = async (req, res) => {
     try {
         const conversations = await Conversation.find({
             userId: req.user._id,
-        }).sort({ updatedAt: -1 })
+        })
+            .sort({ updatedAt: -1 })
+            .lean()
 
         res.status(200).json({
             success: true,
@@ -70,7 +72,7 @@ const getConversationById = async (req, res) => {
         const conversation = await Conversation.findOne({
             _id: req.params.id,
             userId: req.user._id,
-        })
+        }).lean()
 
         if (!conversation) {
             return res.status(404).json({

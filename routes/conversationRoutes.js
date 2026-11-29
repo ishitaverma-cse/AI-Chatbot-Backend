@@ -5,15 +5,13 @@ import {
     getConversationById,
     deleteConversation
 } from '../controllers/conversationController.js'
-
 import {
     createMessage,
     getMessages,
 } from '../controllers/messageController.js'
-
 import { sendChatMessage } from '../controllers/chatController.js'
-
 import protect from '../middleware/authMiddleware.js'
+import chatRateLimiter from '../middleware/chatRateLimiter.js'
 
 const router = express.Router()
 
@@ -27,7 +25,7 @@ router.post('/', createConversation)
 router.get('/', getConversations)
 
 // Send a message and receive an AI response
-router.post('/:conversationId/chat', sendChatMessage)
+router.post('/:conversationId/chat', chatRateLimiter, sendChatMessage)
 
 // Get a specific conversation
 router.get('/:id', getConversationById)
