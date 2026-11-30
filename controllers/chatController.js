@@ -246,7 +246,21 @@ const sendChatMessage = async (req, res) => {
             content: aiResponse.trim(),
         })
 
-        // Return both messages
+        // Broadcast both messages to the conversation room
+        const io = req.app.get('io')
+
+        if (io) {
+            io.to(`conversation_${conversationId}`).emit(
+                'new_messages',
+                {
+                    conversationId,
+                    userMessage,
+                    assistantMessage,
+                }
+            )
+        }
+
+        // Return both messages through HTTP
         res.status(201).json({
             success: true,
             message: 'AI response generated successfully',
@@ -255,6 +269,7 @@ const sendChatMessage = async (req, res) => {
                 assistantMessage,
             },
         })
+
     } catch (error) {
         console.error('Send Chat Message Error:', error.message)
 
