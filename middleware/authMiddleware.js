@@ -20,6 +20,15 @@ const protect = async (req, res, next) => {
             })
         }
 
+        if (!process.env.JWT_SECRET) {
+            console.error('JWT_SECRET is missing from environment variables')
+
+            return res.status(500).json({
+                success: false,
+                message: 'Authentication service is not configured',
+            })
+        }
+
         // Verify JWT
         const decoded = jwt.verify(
             token,

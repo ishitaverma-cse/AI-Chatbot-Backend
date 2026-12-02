@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import Conversation from '../models/Conversation.js'
 import Message from '../models/Message.js'
 import assistantConfig from '../assistants/assistantConfig.js'
@@ -10,14 +11,20 @@ const createConversation = async (req, res) => {
     try {
         const { botType, category = 'casual' } = req.body
 
-        if (!botType || !Object.keys(assistantConfig).includes(botType)) {
+        if (
+            typeof botType !== 'string' ||
+            !Object.keys(assistantConfig).includes(botType)
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please provide a valid assistant type',
             })
         }
 
-        if (!['casual', 'professional', 'creative'].includes(category)) {
+        if (
+            typeof category !== 'string' ||
+            !['casual', 'professional', 'creative'].includes(category)
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please provide a valid chat category',
@@ -77,6 +84,14 @@ const getConversations = async (req, res) => {
 // @access  Private
 const getConversationById = async (req, res) => {
     try {
+        // Validate conversation ID
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID',
+            })
+        }
+
         const conversation = await Conversation.findOne({
             _id: req.params.id,
             userId: req.user._id,
@@ -108,6 +123,14 @@ const getConversationById = async (req, res) => {
 // @access  Private
 const deleteConversation = async (req, res) => {
     try {
+        // Validate conversation ID
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation ID',
+            })
+        }
+
         const conversation = await Conversation.findOne({
             _id: req.params.id,
             userId: req.user._id,

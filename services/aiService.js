@@ -1,5 +1,10 @@
 import genAI from '../config/gemini.js'
 import assistantConfig from '../assistants/assistantConfig.js'
+import {
+    generateCacheKey,
+    getCachedResponse,
+    setCachedResponse,
+} from './cacheService.js'
 
 // Category-specific response styles
 const categoryInstructions = {
@@ -32,7 +37,8 @@ const categoryInstructions = {
 const generateAIResponse = async (
     chatHistory,
     botType,
-    category = 'casual'
+    category = 'casual',
+    userId
 ) => {
     const assistant = assistantConfig[botType]
 
@@ -42,6 +48,22 @@ const generateAIResponse = async (
 
     const categoryInstruction =
         categoryInstructions[category] || categoryInstructions.casual
+
+    // Generate a user-specific cache key
+    const cacheKey = generateCacheKey(
+        chatHistory,
+        botType,
+        category,
+        userId
+    )
+
+    // Return cached response if available
+    const cachedResponse = getCachedResponse(cacheKey)
+
+    if (cachedResponse) {
+        console.log('AI response cache hit')
+        return cachedResponse
+    }
 
     try {
         const response = await genAI.models.generateContent({
@@ -70,7 +92,14 @@ const generateAIResponse = async (
             },
         })
 
-        return response.text
+        const aiResponse = response.text
+
+        // Cache only valid, non-empty responses
+        if (typeof aiResponse === 'string' && aiResponse.trim()) {
+            setCachedResponse(cacheKey, aiResponse)
+        }
+
+        return aiResponse
     } catch (error) {
         console.error('Gemini API Error:', {
             message: error.message,

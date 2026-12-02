@@ -52,10 +52,21 @@ const sendChatMessage = async (req, res) => {
         const { message } = req.body
 
         // Validate message
-        if (!message || typeof message !== 'string' || !message.trim()) {
+        if (
+            typeof message !== 'string' ||
+            !message.trim()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please provide a valid message',
+            })
+        }
+
+        // Validate message length
+        if (message.length > 10000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Message cannot exceed 10000 characters',
             })
         }
 
@@ -202,7 +213,8 @@ const sendChatMessage = async (req, res) => {
             aiResponse = await generateAIResponse(
                 chatHistory,
                 conversation.botType,
-                conversation.category || 'casual'
+                conversation.category || 'casual',
+                req.user._id.toString()
             )
         } catch (error) {
             console.error('Chat AI Error:', error.message)
@@ -231,10 +243,13 @@ const sendChatMessage = async (req, res) => {
         }
 
         // Validate AI response
-        if (!aiResponse || !aiResponse.trim()) {
+        if (
+            typeof aiResponse !== 'string' ||
+            !aiResponse.trim()
+        ) {
             return res.status(502).json({
                 success: false,
-                message: 'AI returned an empty response. Please try again.',
+                message: 'AI returned an invalid or empty response. Please try again.',
                 userMessage,
             })
         }

@@ -15,13 +15,20 @@ dotenv.config()
 const app = express()
 
 // Middleware
+const allowedOrigins = [
+    'http://localhost:5173',
+]
+
 app.use(cors({
-    origin: process.env.CLIENT_URL,
+    origin: allowedOrigins,
     credentials: true,
 }))
 
-app.use(express.json())
-app.use(express.urlencoded({ extended: true }))
+app.use(express.json({ limit: '10kb' }))
+app.use(express.urlencoded({
+    extended: true,
+    limit: '10kb',
+}))
 
 // Authentication Routes
 app.use('/api/auth', authRoutes)
@@ -41,7 +48,7 @@ const httpServer = createServer(app)
 // Initialize Socket.IO
 const io = new Server(httpServer, {
     cors: {
-        origin: process.env.CLIENT_URL,
+        origin: allowedOrigins,
         methods: ['GET', 'POST'],
         credentials: true,
     },
