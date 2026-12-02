@@ -108,4 +108,77 @@ const getMessages = async (req, res) => {
     }
 }
 
-export { createMessage, getMessages }
+
+
+// @desc    Rate or remove feedback on an AI response
+// @route   PATCH /api/conversations/:conversationId/messages/:messageId/feedback
+// @access  Private
+const rateAIResponse = async (req, res) => {
+    try {
+        const { conversationId, messageId } = req.params
+        const { feedback } = req.body
+
+        // Allow helpful, not_helpful, or null (remove rating)
+        if (![null, 'helpful', 'not_helpful'].includes(feedback)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid feedback value',
+            })
+        }
+
+        // Verify conversation ownership
+        const conversation = await Conversation.findOne({
+            _id: conversationId,
+            userId: req.user._id,
+        })
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Conversation not found',
+            })
+        }
+
+        // Update only an assistant message belonging to this user
+        const message = await Message.findOneAndUpdate(
+            {
+                _id: messageId,
+                conversationId,
+                userId: req.user._id,
+                role: 'assistant',
+            },
+            {
+                $set: { feedback },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        )
+
+        if (!message) {
+            return res.status(404).json({
+                success: false,
+                message: 'AI response not found',
+            })
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'Feedback updated successfully',
+            data: {
+                messageId: message._id,
+                feedback: message.feedback,
+            },
+        })
+    } catch (error) {
+        console.error('Rate AI Response Error:', error.message)
+
+        res.status(500).json({
+            success: false,
+            message: 'Server error while updating feedback',
+        })
+    }
+}
+
+export { createMessage, getMessages, rateAIResponse }

@@ -27,6 +27,12 @@ const conversationSchema = new mongoose.Schema(
             ],
             required: true,
         },
+
+        category: {
+            type: String,
+            enum: ['casual', 'professional', 'creative'],
+            default: 'casual',
+        },
     },
     {
         timestamps: true,

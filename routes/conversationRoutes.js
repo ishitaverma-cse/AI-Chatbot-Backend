@@ -9,7 +9,10 @@ import {
     createMessage,
     getMessages,
 } from '../controllers/messageController.js'
-import { sendChatMessage } from '../controllers/chatController.js'
+import {
+    sendChatMessage,
+    rateAIResponse,
+} from '../controllers/chatController.js'
 import protect from '../middleware/authMiddleware.js'
 import chatRateLimiter from '../middleware/chatRateLimiter.js'
 
@@ -27,6 +30,12 @@ router.get('/', getConversations)
 // Send a message and receive an AI response
 router.post('/:conversationId/chat', chatRateLimiter, sendChatMessage)
 
+// Rate an AI response
+router.patch(
+    '/:conversationId/messages/:messageId/feedback',
+    rateAIResponse
+)
+
 // Get a specific conversation
 router.get('/:id', getConversationById)
 
@@ -38,5 +47,6 @@ router.post('/:conversationId/messages', createMessage)
 
 // Get all messages in a conversation
 router.get('/:conversationId/messages', getMessages)
+
 
 export default router

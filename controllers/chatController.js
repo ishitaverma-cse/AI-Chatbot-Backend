@@ -201,7 +201,8 @@ const sendChatMessage = async (req, res) => {
         try {
             aiResponse = await generateAIResponse(
                 chatHistory,
-                conversation.botType
+                conversation.botType,
+                conversation.category || 'casual'
             )
         } catch (error) {
             console.error('Chat AI Error:', error.message)
@@ -280,4 +281,87 @@ const sendChatMessage = async (req, res) => {
     }
 }
 
-export { sendChatMessage }
+// @desc    Rate an AI response
+// @route   PATCH /api/conversations/:conversationId/messages/:messageId/feedback
+// @access  Private
+
+const rateAIResponse = async (req, res) => {
+    try {
+        const { conversationId, messageId } = req.params
+        const { feedback } = req.body
+
+        // Validate IDs
+        if (
+            !mongoose.Types.ObjectId.isValid(conversationId) ||
+            !mongoose.Types.ObjectId.isValid(messageId)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid conversation or message ID',
+            })
+        }
+
+        // Validate feedback (allow null to undo a rating)
+        if (![null, 'helpful', 'not_helpful'].includes(feedback)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid feedback value',
+            })
+        }
+
+        // Verify conversation ownership
+        const conversation = await Conversation.findOne({
+            _id: conversationId,
+            userId: req.user._id,
+        })
+
+        if (!conversation) {
+            return res.status(404).json({
+                success: false,
+                message: 'Conversation not found',
+            })
+        }
+
+        // Find and update only an assistant message
+        const updatedMessage = await Message.findOneAndUpdate(
+            {
+                _id: messageId,
+                conversationId,
+                userId: req.user._id,
+                role: 'assistant',
+            },
+            {
+                $set: { feedback },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        )
+
+        if (!updatedMessage) {
+            return res.status(404).json({
+                success: false,
+                message: 'AI response not found',
+            })
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'Feedback saved successfully',
+            data: {
+                messageId: updatedMessage._id,
+                feedback: updatedMessage.feedback,
+            },
+        })
+    } catch (error) {
+        console.error('Rate AI Response Error:', error.message)
+
+        res.status(500).json({
+            success: false,
+            message: 'Server error while saving feedback',
+        })
+    }
+}
+
+export { sendChatMessage, rateAIResponse }

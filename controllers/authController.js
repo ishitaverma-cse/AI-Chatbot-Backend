@@ -142,4 +142,80 @@ const getMe = async (req, res) => {
     })
 }
 
-export { registerUser, loginUser, getMe }
+
+// @desc    Update logged-in user's preferences
+// @route   PATCH /api/auth/preferences
+// @access  Private
+const updatePreferences = async (req, res) => {
+    try {
+        const { theme, chatbotName } = req.body
+
+        if (theme === undefined && chatbotName === undefined) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide at least one preference to update',
+            })
+        }
+
+        // Validate theme
+        if (
+            theme !== undefined &&
+            !['light', 'dark'].includes(theme)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Theme must be either light or dark',
+            })
+        }
+
+        // Validate chatbot name
+        if (chatbotName !== undefined) {
+            if (
+                typeof chatbotName !== 'string' ||
+                chatbotName.trim().length < 1 ||
+                chatbotName.trim().length > 30
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Chatbot name must contain 1 to 30 characters',
+                })
+            }
+        }
+
+        // Update only the supplied preferences
+        if (theme !== undefined) {
+            req.user.preferences.theme = theme
+        }
+
+        if (chatbotName !== undefined) {
+            req.user.preferences.chatbotName = chatbotName.trim()
+        }
+
+        await req.user.save()
+
+        res.status(200).json({
+            success: true,
+            message: 'Preferences updated successfully',
+            user: {
+                id: req.user._id,
+                name: req.user.name,
+                email: req.user.email,
+                preferences: req.user.preferences,
+            },
+        })
+    } catch (error) {
+        console.error('Update Preferences Error:', error.message)
+
+        res.status(500).json({
+            success: false,
+            message: 'Server error while updating preferences',
+        })
+    }
+}
+
+export {
+    registerUser,
+    loginUser,
+    getMe,
+    updatePreferences,
+}

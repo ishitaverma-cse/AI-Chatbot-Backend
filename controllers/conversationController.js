@@ -8,7 +8,7 @@ import assistantConfig from '../assistants/assistantConfig.js'
 
 const createConversation = async (req, res) => {
     try {
-        const { botType } = req.body
+        const { botType, category = 'casual' } = req.body
 
         if (!botType || !Object.keys(assistantConfig).includes(botType)) {
             return res.status(400).json({
@@ -17,9 +17,17 @@ const createConversation = async (req, res) => {
             })
         }
 
+        if (!['casual', 'professional', 'creative'].includes(category)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide a valid chat category',
+            })
+        }
+
         const conversation = await Conversation.create({
             userId: req.user._id,
             botType,
+            category,
         })
 
         res.status(201).json({
